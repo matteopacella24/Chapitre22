@@ -1,4 +1,4 @@
-const C='c22-code-only-v15';
+const C='c22-exit-reset-v16';
 const A=['./','./index.html','./styles.css','./app.js','./tv.html','./tv.css','./tv.js','./manifest.webmanifest'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(A)))});
 self.addEventListener('activate',e=>e.waitUntil(Promise.all([

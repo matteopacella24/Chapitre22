@@ -85,3 +85,5 @@ async function tick(){
 }
 tick();setInterval(tick,700);
 document.addEventListener('dblclick',()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.()});
+
+document.getElementById('tvExit').onclick=()=>{window.close(); if(!window.closed) location.href='./';};

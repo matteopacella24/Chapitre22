@@ -81,14 +81,29 @@ function toast(t){let x=$('#toast');x.textContent=t;x.classList.add('show');setT
 const SESSION_KEY='chapter22_session_v1';
 function saveSession(){
   if(isHost && room?.id && room?.host_token){
-    localStorage.setItem(SESSION_KEY,JSON.stringify({role:'host',room_id:room.id,host_token:room.host_token,code:room.code}));
+    sessionStorage.setItem(SESSION_KEY,JSON.stringify({role:'host',room_id:room.id,host_token:room.host_token,code:room.code}));
   }else if(me?.id && me?.player_token && room?.id){
-    localStorage.setItem(SESSION_KEY,JSON.stringify({role:'player',room_id:room.id,player_id:me.id,player_token:me.player_token,code:room.code}));
+    sessionStorage.setItem(SESSION_KEY,JSON.stringify({role:'player',room_id:room.id,player_id:me.id,player_token:me.player_token,code:room.code}));
   }
 }
-function clearSession(){ localStorage.removeItem(SESSION_KEY) }
+function clearSession(){ sessionStorage.removeItem(SESSION_KEY) }
+
+function exitToHome(){
+  try{
+    clearInterval(roundTimer);
+    if(roomPoll) clearInterval(roomPoll);
+    if(channel) sb.removeChannel(channel);
+  }catch(e){}
+  clearSession();
+  room=null;me=null;isHost=false;channel=null;roomPoll=null;
+  lastKey='';lastGameIndex=-1;roundDone=false;
+  go('home');
+  history.replaceState({},'',location.pathname);
+}
+$$('[data-exit-game]').forEach(b=>b.onclick=exitToHome);
+
 async function restoreSession(){
-  let raw=localStorage.getItem(SESSION_KEY); if(!raw)return false;
+  let raw=sessionStorage.getItem(SESSION_KEY); if(!raw)return false;
   let s; try{s=JSON.parse(raw)}catch{clearSession();return false}
   try{
     if(s.role==='host'){
@@ -128,7 +143,7 @@ async function routeRestoredSession(){
   }
 }
 
-$$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+$$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='home')clearSession();go(b.dataset.go)});
 $('#hostOpen').onclick=()=>{clearSession();go('hostSetup')};
 $('#joinOpen').onclick=()=>{clearSession();go('join')};
 
