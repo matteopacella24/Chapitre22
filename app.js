@@ -252,24 +252,22 @@ function updateHostLobby(ps){
 }
 
 async function fetchLatestRoomState(){
-  if(isHost || !room?.id) return;
+  if(isHost || !me?.id || !me?.player_token) return;
   try{
-    const r=await sb.from('rooms')
-      .select('id,code,status,game_index,round_index,current_game,current_question,settings')
-      .eq('id',room.id)
-      .maybeSingle();
+    const r=await sb.rpc('get_player_room_state',{p_player:me.id,p_token:me.player_token});
     if(r.error || !r.data) return;
-    const prevKey=`${room.status}|${room.game_index}|${room.round_index}|${room.current_game}|${room.current_question}`;
-    const nextKey=`${r.data.status}|${r.data.game_index}|${r.data.round_index}|${r.data.current_game}|${r.data.current_question}`;
-    room={...room,...r.data};
-    if(prevKey!==nextKey) syncState();
-  }catch(e){ console.warn('room polling',e) }
+    const fresh=r.data;
+    const prevKey=`${room?.status}|${room?.game_index}|${room?.round_index}|${room?.current_game}|${room?.current_question}`;
+    const nextKey=`${fresh.status}|${fresh.game_index}|${fresh.round_index}|${fresh.current_game}|${fresh.current_question}`;
+    room={...room,...fresh};
+    if(prevKey!==nextKey) await syncState();
+  }catch(e){console.warn('hard sync',e)}
 }
 function startRoomPolling(){
   if(roomPoll) clearInterval(roomPoll);
   if(isHost) return;
   fetchLatestRoomState();
-  roomPoll=setInterval(fetchLatestRoomState,700);
+  roomPoll=setInterval(fetchLatestRoomState,500);
 }
 
 function subscribe(){
@@ -277,7 +275,7 @@ function subscribe(){
   channel=sb.channel('r'+room.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'players',filter:'room_id=eq.'+room.id},refreshPlayers)
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'rooms',filter:'id=eq.'+room.id},p=>{
-      room={...room,...p.new};if(!isHost)syncState()
+      if(!isHost)fetchLatestRoomState()
     }).subscribe()
 }
 function gameList(){let ids=room.settings?.selectedGames||[...selectedGames];return ids.map(id=>catalog.find(g=>g.id===id)).filter(Boolean)}
@@ -292,26 +290,29 @@ $('#startGame').onclick=async()=>{
   if(ps.length<1)return toast('Aucun joueur n’a encore rejoint');
   if(await hostState('playing',0,0))showTransition(0,0)
 }
-function syncState(){
+async function syncState(){
   if(room.status==='playing'){
-    const k=`${room.game_index}-${room.round_index}-${room.current_game}-${room.current_question}`;
-    const visibleGame=$('#game').classList.contains('active');
-    const shownGame=Number(($('#gameCount').textContent.match(/JEU\s+(\d+)/)||[])[1]||0)-1;
-    const shownRound=Number(($('#roundCount').textContent.match(/MANCHE\s+(\d+)/)||[])[1]||0)-1;
-    const actuallyStale=!visibleGame || shownGame!==room.game_index || shownRound!==room.round_index || $('#question').textContent!==room.current_question;
+    const targetGame=Number(room.game_index||0);
+    const targetRound=Number(room.round_index||0);
+    const visible=$('#game').classList.contains('active');
+    const shownGame=Number((($('#gameCount').textContent||'').match(/JEU\s+(\d+)/)||[])[1]||0)-1;
+    const shownRound=Number((($('#roundCount').textContent||'').match(/MANCHE\s+(\d+)/)||[])[1]||0)-1;
+    const sameQuestion=($('#question').textContent||'').trim()===(room.current_question||'').trim();
 
-    if(k===lastKey && !actuallyStale) return;
-    lastKey=k;
+    if(targetGame!==lastGameIndex){
+      lastGameIndex=targetGame;
+      lastKey=`${targetGame}-${targetRound}-${room.current_question||''}`;
+      showTransition(targetGame,targetRound);
+      return;
+    }
 
-    if(room.game_index!==lastGameIndex){
-      lastGameIndex=room.game_index;
-      showTransition(room.game_index,room.round_index);
-    }else{
-      renderGame(room.game_index,room.round_index);
+    if(!visible || shownGame!==targetGame || shownRound!==targetRound || !sameQuestion){
+      lastKey=`${targetGame}-${targetRound}-${room.current_question||''}`;
+      await renderGame(targetGame,targetRound);
     }
   }else if(room.status==='finished'){
     clearInterval(roundTimer);
-    showPodium();
+    await showPodium();
   }
 }
 function showTransition(gi,ri){
@@ -401,10 +402,19 @@ async function finishRound(gi,ri,g){
 }
 $('#nextRound').onclick=async()=>{
   if(!isHost)return;
-  let list=gameList(),gi=room.game_index,ri=room.round_index,g=list[gi];
-  if(ri<g.qs.length-1){ri++;await hostState('playing',gi,ri);renderGame(gi,ri)}
-  else if(gi<list.length-1){gi++;ri=0;await hostState('playing',gi,ri);showTransition(gi,ri)}
-  else{await hostState('finished',gi,ri);showPodium()}
+  const btn=$('#nextRound');btn.disabled=true;
+  try{
+    let list=gameList(),gi=Number(room.game_index||0),ri=Number(room.round_index||0),g=list[gi];
+    if(ri<g.qs.length-1){
+      ri++;
+      if(await hostState('playing',gi,ri)) await renderGame(gi,ri);
+    }else if(gi<list.length-1){
+      gi++;ri=0;
+      if(await hostState('playing',gi,ri)) showTransition(gi,ri);
+    }else{
+      if(await hostState('finished',gi,ri)) await showPodium();
+    }
+  }finally{btn.disabled=false}
 }
 async function showPodium(){
   go('podium');let ps=await getPlayers();
