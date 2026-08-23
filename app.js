@@ -68,19 +68,65 @@ renderPicker();
   $('#accessories').appendChild(b)
 });
 
-$('#photo').onchange=e=>{
-  let f=e.target.files[0];if(!f)return;
-  let r=new FileReader();
-  r.onload=()=>{photoData=r.result;$('#preview').src=photoData;$('#preview').hidden=false;$('#previewEmpty').hidden=true};
-  r.readAsDataURL(f)
+async function prepareImageFile(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error('read_error'));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        try{
+          const max=1400;
+          let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+          if(!w||!h) throw new Error('image_error');
+          const scale=Math.min(1,max/Math.max(w,h));
+          w=Math.max(1,Math.round(w*scale)); h=Math.max(1,Math.round(h*scale));
+          const canvas=document.createElement('canvas');
+          canvas.width=w; canvas.height=h;
+          const ctx=canvas.getContext('2d');
+          ctx.drawImage(img,0,0,w,h);
+          resolve(canvas.toDataURL('image/jpeg',0.84));
+        }catch(err){reject(err)}
+      };
+      img.onerror=()=>reject(new Error('image_error'));
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  })
+}
+$('#photo').onchange=async e=>{
+  const f=e.target.files?.[0]; if(!f)return;
+  try{
+    toast('Préparation de la photo…');
+    photoData=await prepareImageFile(f);
+    $('#preview').src=photoData;
+    $('#preview').hidden=false;
+    $('#previewEmpty').hidden=true;
+  }catch(err){
+    console.error(err);
+    photoData=null;
+    $('#preview').hidden=true;
+    $('#previewEmpty').hidden=false;
+    toast('Cette photo ne peut pas être utilisée');
+  }finally{
+    e.target.value='';
+  }
 };
 
 function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 async function uploadPhoto(c,n,data=photoData){
   if(!data) return null;
-  let blob=await(await fetch(data)).blob(),ext=blob.type.includes('png')?'png':'jpg',path=`${c}/${Date.now()}-${n.replace(/[^a-z0-9]/gi,'')}.${ext}`;
-  let u=await sb.storage.from('avatars').upload(path,blob,{contentType:blob.type});
-  if(u.error){console.warn(u.error);throw new Error('photo_upload')}
+  const blob=await(await fetch(data)).blob();
+  const safe=(n||'player').replace(/[^a-z0-9]/gi,'').slice(0,24)||'player';
+  const path=`${c}/${Date.now()}-${safe}.jpg`;
+  let u=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg',cacheControl:'3600'});
+  if(u.error){
+    console.warn('avatar upload',u.error);
+    const path2=`${c}/${Date.now()+1}-${safe}.jpg`;
+    u=await sb.storage.from('avatars').upload(path2,blob,{contentType:'image/jpeg',cacheControl:'3600'});
+    if(u.error) throw new Error('photo_upload');
+    return sb.storage.from('avatars').getPublicUrl(path2).data.publicUrl;
+  }
   return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl
 }
 
@@ -137,8 +183,8 @@ async function refreshPlayers(){
 function updateHostLobby(ps){
   if(!ps)return getPlayers().then(updateHostLobby);
   $('#roomPrefs').textContent=`${gameList().length} jeu${gameList().length>1?'x':''} · ${room.settings?.alcohol?'avec alcool':'sans alcool'} · ${ps.length} joueur${ps.length>1?'s':''}`;
-  $('#startGame').textContent=ps.length<2?'EN ATTENTE DES JOUEURS…':'COMMENCER LA PARTIE';
-  $('#startGame').disabled=ps.length<2;
+  $('#startGame').textContent='COMMENCER LA PARTIE';
+  $('#startGame').disabled=false;
 }
 function subscribe(){
   if(channel)sb.removeChannel(channel);
@@ -157,7 +203,7 @@ async function hostState(status,gi,ri){
 }
 $('#startGame').onclick=async()=>{
   let ps=await getPlayers();
-  if(ps.length<2)return toast('Il faut au moins 2 joueurs');
+  if(ps.length<1)return toast('Aucun joueur n’a encore rejoint');
   if(await hostState('playing',0,0))showTransition(0,0)
 }
 function syncState(){
