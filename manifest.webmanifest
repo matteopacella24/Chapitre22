@@ -1,0 +1,9 @@
+{
+  "name": "Chapitre 22",
+  "short_name": "Chapitre 22",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#15100d",
+  "theme_color": "#15100d",
+  "description": "Your party in a game."
+}

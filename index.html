@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17110d">
+<title>Chapitre 22</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="home" class="screen active">
+    <div class="grain"></div><div class="castle"></div>
+    <header><span>YOUR PARTY IN A GAME</span><span>CHAPITRE 22</span></header>
+    <div class="brand"><div>CHAPITRE</div><strong>22</strong></div>
+    <div class="doorframe"><div class="light"></div><div class="doors"><i></i><i></i></div></div>
+    <div class="home-actions">
+      <button class="ghost" id="hostOpen">JE SUIS HOST</button>
+      <button class="ghost" id="joinOpen">JE REJOINS UNE PARTIE</button>
+    </div>
+  </section>
+
+  <section id="setup" class="screen paper">
+    <button class="back" data-go="home">←</button>
+    <div class="sheet">
+      <p class="eyebrow">HOST</p><h1>Créer la soirée</h1>
+      <label>Ton prénom<input id="hostName" maxlength="30" placeholder="Matteo"></label>
+      <button class="primary" id="createRoom">Créer la partie</button>
+    </div>
+  </section>
+
+  <section id="join" class="screen paper">
+    <button class="back" data-go="home">←</button>
+    <div class="sheet">
+      <p class="eyebrow">INVITÉ</p><h1>Entre dans le château</h1>
+      <label>Code<input id="joinCode" maxlength="6" inputmode="text" placeholder="ABC123"></label>
+      <label>Prénom<input id="joinName" maxlength="30" placeholder="Ton prénom"></label>
+      <div class="cameraBox"><img id="preview" hidden><div id="previewEmpty">PHOTO</div></div>
+      <label class="upload">Prendre une photo<input id="photo" type="file" accept="image/*" capture="user"></label>
+      <p class="mini">Ajoute un détail à ton portrait</p>
+      <div id="accessories" class="accessories"></div>
+      <button class="primary" id="joinRoom">Rejoindre</button>
+    </div>
+  </section>
+
+  <section id="lobby" class="screen dark">
+    <button class="back" data-go="home">←</button>
+    <div class="lobby-grid">
+      <div><p class="eyebrow">SALON PRIVÉ</p><h1 id="roomCode">------</h1><p>Scanne ou partage le code.</p><canvas id="qr"></canvas></div>
+      <div><p class="eyebrow">INVITÉS</p><div id="players" class="players"></div></div>
+    </div>
+    <button class="primary floating" id="startGame" hidden>COMMENCER LA PARTIE</button>
+  </section>
+
+  <section id="cinema" class="screen dark">
+    <div class="cinema-door"><i></i><i></i><div class="cinema-light"></div></div>
+    <div class="cinema-copy"><p>LA PROCHAINE SALLE</p><h1 id="cinemaTitle">MOST WANTED</h1><span id="cinemaRules"></span></div>
+  </section>
+
+  <section id="game" class="screen game">
+    <div class="game-top"><span id="gameCount"></span><span id="roundCount"></span></div>
+    <div class="room-decor"></div>
+    <main>
+      <p class="eyebrow" id="gameName"></p><h1 id="question"></h1>
+      <div id="answerArea"></div>
+      <p id="waitText" class="wait"></p>
+      <button class="primary" id="nextRound" hidden>QUESTION SUIVANTE</button>
+    </main>
+  </section>
+
+  <section id="podium" class="screen podium">
+    <p class="eyebrow">FIN DE LA SOIRÉE</p><h1>LE PODIUM</h1><div id="podiumList"></div>
+    <button class="primary" data-go="home">Retour à l’accueil</button>
+  </section>
+  <div id="toast"></div>
+</div>
+<script src="app.js"></script>
+</body></html>
