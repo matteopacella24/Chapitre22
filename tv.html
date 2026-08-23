@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15100d">
+<title>Chapitre 22 — TV</title>
+<link rel="stylesheet" href="tv.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="tv">
+  <section id="tvLobby" class="tvScreen active">
+    <div class="tvTop"><span>CHAPTER 22</span><span>REJOINS LA PARTIE</span></div>
+    <div class="lobbyGrid">
+      <div>
+        <div class="eyebrow">CODE</div>
+        <h1 id="tvCode">------</h1>
+        <p>Scanne le QR code ou entre le code sur ton téléphone.</p>
+        <div class="qr"><img id="tvQr"></div>
+      </div>
+      <div>
+        <div class="eyebrow">JOUEURS</div>
+        <div id="tvPlayers" class="tvPlayers"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tvGame" class="tvScreen">
+    <div class="tvTop"><span id="tvGameCount"></span><span id="tvRoundCount"></span></div>
+    <div class="gameStage">
+      <div class="eyebrow" id="tvGameName"></div>
+      <h1 id="tvQuestion"></h1>
+      <div id="tvVisual" class="tvVisual" hidden><img id="tvImage"></div>
+      <div id="tvProgress" class="progress">En attente des réponses…</div>
+      <div id="tvReveal"></div>
+    </div>
+  </section>
+
+  <section id="tvTransition" class="tvScreen">
+    <div class="transitionInner">
+      <div class="eyebrow">NOUVEAU JEU</div>
+      <h1 id="tvTransitionTitle"></h1>
+      <p id="tvTransitionSub"></p>
+    </div>
+  </section>
+
+  <section id="tvPodium" class="tvScreen">
+    <div class="eyebrow">FIN DE PARTIE</div>
+    <h1>LE PODIUM</h1>
+    <div id="tvPodiumList"></div>
+  </section>
+</div>
+<script src="tv.js"></script>
+</body>
+</html>

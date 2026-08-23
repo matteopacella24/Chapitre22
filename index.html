@@ -101,6 +101,7 @@
       <p>Scanne le QR code ou entre ce code.</p>
       <div class="qrBox"><img id="qrImg" alt="QR code"></div>
       <button id="copyCode" class="secondary small">COPIER LE CODE</button>
+      <button id="openTV" class="secondary small">MODE TV / CHROMECAST</button>
       <div id="roomPrefs" class="roomPrefs"></div>
     </div>
     <div>
@@ -127,6 +128,9 @@
   <main>
     <div class="eyebrow" id="gameName"></div>
     <h2 id="question"></h2>
+    <div id="questionVisual" class="questionVisual" hidden>
+      <img id="questionImage" alt="">
+    </div>
     <div class="roundTools">
       <div class="timer"><span id="timerSec">15</span></div>
       <div id="voteProgress">0/0 réponses</div>

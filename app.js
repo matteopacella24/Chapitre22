@@ -6,16 +6,72 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const screens=$$('.screen');
 let room=null,me=null,isHost=false,photoData=null,accessory='',channel=null,roomPoll=null,selectedCount=5,alcohol=false,selectedGames=new Set(),roundTimer=null,roundStarted=0,roundDone=false,lastKey='',lastGameIndex=-1;
 const catalog=[
-{id:'most',name:'Most Wanted',sub:'Vote entre les joueurs',type:'players',points:20,qs:['Qui est le plus susceptible d’arriver en retard ?','Qui est le plus susceptible de devenir célèbre ?','Qui est le plus susceptible de perdre son téléphone ce soir ?','Qui pourrait partir en voyage sur un coup de tête ?','Qui survivrait le mieux sans téléphone pendant une semaine ?']},
-{id:'said',name:'Qui a dit ça ?',sub:'Trouve la personne',type:'players',points:15,qs:['« Je viens juste pour un verre. »','« Demain je me lève tôt. »','« Je réponds dans deux minutes. »','« J’ai rien acheté, c’était en promo. »','« Cette fois je rentre tôt. »']},
-{id:'did',name:'Qui a fait ça ?',sub:'Dossiers & anecdotes',type:'players',points:15,qs:['Qui a déjà envoyé un message à la mauvaise personne ?','Qui a déjà oublié où il avait garé sa voiture ?','Qui a déjà quitté une soirée sans dire au revoir ?','Qui a déjà inventé une excuse pour annuler ?','Qui a déjà perdu quelque chose le soir même ?']},
-{id:'speed',name:'Speed Run',sub:'Réponds avant les autres',type:'text',points:25,qs:['Cite le plus de marques de fast-food possible.','Cite des capitales européennes.','Cite des artistes connus.']},
-{id:'tribunal',name:'Tribunal',sub:'Coupable ou innocent',type:'binary',points:15,qs:['Coupable d’avoir déjà stalké quelqu’un trop loin.','Coupable d’avoir déjà menti sur l’heure de retour.','Coupable d’avoir déjà lu sans répondre volontairement.','Coupable d’avoir annulé au dernier moment.','Coupable d’avoir gardé un secret trop longtemps.']},
-{id:'blind',name:'Blind Test',sub:'Extraits Apple / iTunes',type:'blind',points:20,qs:['POP','ANNÉES 2000','ANNÉES 2010','FILMS / SÉRIES','DISNEY']},
-{id:'dossiers',name:'Dossiers',sub:'Photos & souvenirs',type:'players',points:15,qs:['À qui appartient ce dossier ?','Qui serait le plus gêné par une vieille photo ?','Qui a le plus de photos compromettantes ?','Qui garde tous les screenshots ?','Qui pourrait ressortir un dossier de 2019 ?']},
-{id:'mission',name:'Mission',sub:'Défis secrets',type:'text',points:30,qs:['Fais dire “licorne” à quelqu’un.','Fais quelqu’un te servir un verre.','Fais prendre une photo à trois personnes.']},
-{id:'majorite',name:'Majorité',sub:'Pense comme le groupe',type:'binary',points:15,qs:['Boîte plutôt que maison ?','Mer plutôt que montagne ?','Vocal plutôt que message ?','Soirée improvisée plutôt qu’organisée ?','Grasse matinée plutôt que réveil tôt ?']},
-{id:'roue',name:'La Roue',sub:'Bonus, duel ou défi',type:'text',points:20,qs:['Défi : écris le nom du joueur choisi par le groupe.','Bonus : donne une réponse en 5 secondes.','Duel : choisis ton adversaire.']}
+{id:'most',name:'Most Wanted',sub:'Vote secret entre les joueurs',type:'players',points:20,qs:[
+ {q:'Qui est le plus susceptible d’arriver en retard ?',img:'https://source.unsplash.com/900x450/?clock,late'},
+ {q:'Qui est le plus susceptible de devenir célèbre ?',img:'https://source.unsplash.com/900x450/?red-carpet,celebrity'},
+ {q:'Qui est le plus susceptible de perdre son téléphone ce soir ?',img:'https://source.unsplash.com/900x450/?smartphone,party'},
+ {q:'Qui pourrait partir en voyage sur un coup de tête ?',img:'https://source.unsplash.com/900x450/?airport,travel'},
+ {q:'Qui survivrait le mieux sans téléphone pendant une semaine ?',img:'https://source.unsplash.com/900x450/?nature,cabin'}
+]},
+{id:'said',name:'Qui a dit ça ?',sub:'Vote secret',type:'players',points:15,qs:[
+ {q:'« Je viens juste pour un verre. »',img:'https://source.unsplash.com/900x450/?cocktail,party'},
+ {q:'« Demain je me lève tôt. »',img:'https://source.unsplash.com/900x450/?alarm-clock,morning'},
+ {q:'« Je réponds dans deux minutes. »',img:'https://source.unsplash.com/900x450/?message,phone'},
+ {q:'« J’ai rien acheté, c’était en promo. »',img:'https://source.unsplash.com/900x450/?shopping,bags'},
+ {q:'« Cette fois je rentre tôt. »',img:'https://source.unsplash.com/900x450/?night,city'}
+]},
+{id:'did',name:'Qui a fait ça ?',sub:'Dossiers & anecdotes',type:'players',points:15,qs:[
+ {q:'Qui a déjà envoyé un message à la mauvaise personne ?',img:'https://source.unsplash.com/900x450/?texting,phone'},
+ {q:'Qui a déjà oublié où il avait garé sa voiture ?',img:'https://source.unsplash.com/900x450/?parking,car'},
+ {q:'Qui a déjà quitté une soirée sans dire au revoir ?',img:'https://source.unsplash.com/900x450/?party,door'},
+ {q:'Qui a déjà inventé une excuse pour annuler ?',img:'https://source.unsplash.com/900x450/?calendar,cancel'},
+ {q:'Qui a déjà perdu quelque chose le soir même ?',img:'https://source.unsplash.com/900x450/?keys,lost'}
+]},
+{id:'speed',name:'Speed Run',sub:'Réponse exacte + rapidité',type:'validated',points:25,qs:[
+ {q:'Quelle marque a pour logo des arches dorées ?',answers:['mcdonalds','mcdonald’s','mcdonald s','mcdo'],reveal:"McDonald's",img:'https://source.unsplash.com/900x450/?fast-food,burger'},
+ {q:'Quel réseau social est connu pour son fantôme jaune ?',answers:['snapchat','snap'],reveal:'Snapchat',img:'https://source.unsplash.com/900x450/?social-media,phone'},
+ {q:'Quelle ville est la capitale de l’Italie ?',answers:['rome','roma'],reveal:'Rome',img:'https://source.unsplash.com/900x450/?rome,italy'},
+ {q:'Quel chanteur interprète “Blinding Lights” ?',answers:['the weeknd','weeknd'],reveal:'The Weeknd',img:'https://source.unsplash.com/900x450/?concert,singer'},
+ {q:'Dans quel film trouve-t-on le personnage de Jack Sparrow ?',answers:['pirates des caraibes','pirates des caraïbes','pirates of the caribbean'],reveal:'Pirates des Caraïbes',img:'https://source.unsplash.com/900x450/?pirate,ship'}
+]},
+{id:'hotseat',name:'Hot Seat',sub:'Choix impossible',type:'choice',points:15,qs:[
+ {q:'Tu préfères : ne plus jamais mentir OU entendre toutes les pensées sur toi ?',choices:['NE PLUS JAMAIS MENTIR','ENTENDRE LES PENSÉES'],img:'https://source.unsplash.com/900x450/?mask,choice'},
+ {q:'Tu préfères : perdre ton téléphone OU perdre toutes tes photos ?',choices:['PERDRE LE TÉLÉPHONE','PERDRE LES PHOTOS'],img:'https://source.unsplash.com/900x450/?phone,photos'},
+ {q:'Tu préfères : être célèbre mais détesté OU inconnu mais adoré ?',choices:['CÉLÈBRE MAIS DÉTESTÉ','INCONNU MAIS ADORÉ'],img:'https://source.unsplash.com/900x450/?spotlight,crowd'},
+ {q:'Tu préfères : 1 million maintenant OU 5 millions dans 10 ans ?',choices:['1 MILLION MAINTENANT','5 MILLIONS DANS 10 ANS'],img:'https://source.unsplash.com/900x450/?money,luxury'},
+ {q:'Tu préfères : soirée énorme OU dîner à 6 personnes ?',choices:['SOIRÉE ÉNORME','DÎNER À 6'],img:'https://source.unsplash.com/900x450/?dinner,party'}
+]},
+{id:'blind',name:'Blind Test',sub:'Extraits Apple / iTunes',type:'blind',points:20,qs:[
+ {q:'POP',img:'https://source.unsplash.com/900x450/?pop,music'},
+ {q:'ANNÉES 2000',img:'https://source.unsplash.com/900x450/?headphones,music'},
+ {q:'ANNÉES 2010',img:'https://source.unsplash.com/900x450/?music,festival'},
+ {q:'FILMS / SÉRIES',img:'https://source.unsplash.com/900x450/?cinema,movie'},
+ {q:'DISNEY',img:'https://source.unsplash.com/900x450/?castle,fantasy'}
+]},
+{id:'dossiers',name:'Dossiers',sub:'Souvenirs & révélations',type:'players',points:15,qs:[
+ {q:'Qui serait le plus gêné par une vieille photo ?',img:'https://source.unsplash.com/900x450/?polaroid,photo'},
+ {q:'Qui a le plus de photos compromettantes ?',img:'https://source.unsplash.com/900x450/?camera,party'},
+ {q:'Qui garde tous les screenshots ?',img:'https://source.unsplash.com/900x450/?phone,screenshot'},
+ {q:'Qui pourrait ressortir un dossier de 2019 ?',img:'https://source.unsplash.com/900x450/?archive,photos'},
+ {q:'Qui connaît le plus de secrets du groupe ?',img:'https://source.unsplash.com/900x450/?whisper,secret'}
+]},
+{id:'mission',name:'Mission',sub:'Défis secrets',type:'text',points:0,qs:[
+ {q:'Fais dire “licorne” à quelqu’un.',img:'https://source.unsplash.com/900x450/?party,challenge'},
+ {q:'Fais quelqu’un te servir un verre.',img:'https://source.unsplash.com/900x450/?drink,party'},
+ {q:'Fais prendre une photo à trois personnes.',img:'https://source.unsplash.com/900x450/?friends,selfie'}
+]},
+{id:'majorite',name:'Majorité',sub:'Pense comme le groupe',type:'choice',points:15,qs:[
+ {q:'Boîte ou maison ?',choices:['BOÎTE','MAISON'],img:'https://source.unsplash.com/900x450/?nightclub,home'},
+ {q:'Mer ou montagne ?',choices:['MER','MONTAGNE'],img:'https://source.unsplash.com/900x450/?beach,mountain'},
+ {q:'Vocal ou message ?',choices:['VOCAL','MESSAGE'],img:'https://source.unsplash.com/900x450/?microphone,message'},
+ {q:'Soirée improvisée ou organisée ?',choices:['IMPROVISÉE','ORGANISÉE'],img:'https://source.unsplash.com/900x450/?party,calendar'},
+ {q:'Grasse matinée ou réveil tôt ?',choices:['GRASSE MATINÉE','RÉVEIL TÔT'],img:'https://source.unsplash.com/900x450/?bed,sunrise'}
+]},
+{id:'roue',name:'La Roue',sub:'Bonus, duel ou défi',type:'text',points:0,qs:[
+ {q:'Défi : écris le nom du joueur choisi par le groupe.',img:'https://source.unsplash.com/900x450/?wheel,game'},
+ {q:'Bonus : donne une réponse en 5 secondes.',img:'https://source.unsplash.com/900x450/?timer,game'},
+ {q:'Duel : choisis ton adversaire.',img:'https://source.unsplash.com/900x450/?versus,game'}
+]}
 ];
 catalog.slice(0,5).forEach(g=>selectedGames.add(g.id));
 
@@ -220,6 +276,10 @@ async function enterLobby(){
   let joinUrl=location.origin+location.pathname+'?room='+room.code;
   $('#qrImg').src='https://quickchart.io/qr?size=240&margin=1&text='+encodeURIComponent(joinUrl);
   $('#copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);toast('Code copié')}catch{toast(room.code)}};
+  $('#openTV').onclick=()=>{
+    const url=`${location.origin}${location.pathname.replace(/index\.html$/,'')}tv.html?room=${encodeURIComponent(room.code)}`;
+    window.open(url,'chapter22-tv','noopener,noreferrer');
+  };
   let ids=room.settings?.selectedGames||[...selectedGames];
   $('#roomPrefs').textContent=`${ids.length} jeu${ids.length>1?'x':''} · ${room.settings?.alcohol?'avec alcool':'sans alcool'}`;
   await refreshPlayers();subscribe();startRoomPolling();if(isHost)updateHostLobby()
@@ -251,6 +311,28 @@ function updateHostLobby(ps){
   $('#startGame').disabled=false;
 }
 
+
+async function fetchRoundResult(){
+  if(isHost || !room?.id || room.status!=='playing') return;
+  try{
+    const r=await sb.from('round_results').select('result').eq('room_id',room.id).eq('game_index',room.game_index).eq('round_index',room.round_index).maybeSingle();
+    if(r.error||!r.data?.result)return;
+    if($('#waitText').dataset.revealed==='1')return;
+    const g=gameList()[room.game_index],res=r.data.result,area=$('#answerArea');
+    $('#waitText').dataset.revealed='1';
+    if(g.type==='players'){
+      let ps=await getPlayers(),target=ps.find(p=>p.id===res.winner);
+      if(target){
+        area.innerHTML=`<div class="revealCard"><div class="revealPhoto">${target.photo_url?`<img src="${target.photo_url}">`:`<div class="initial">${target.name[0]}</div>`}</div><h3>${target.name}</h3><p class="revealSub">${res.count} vote${res.count>1?'s':''} · le plus voté</p></div>`;
+      }
+    }else if(g.type==='choice'){
+      area.innerHTML=`<div class="revealCard"><div class="eyebrow">CHOIX MAJORITAIRE</div><div class="revealAnswer">${res.winner||''}</div><p class="revealSub">${res.count||0} vote${(res.count||0)>1?'s':''}</p></div>`;
+    }else if(res.kind==='validated'){
+      area.innerHTML=`<div class="revealCard"><div class="eyebrow">BONNE RÉPONSE</div><div class="revealAnswer">${res.answer||''}</div><p class="revealSub">${res.good||0} bonne${(res.good||0)>1?'s':''} réponse${(res.good||0)>1?'s':''}</p></div>`;
+    }
+  }catch(e){console.warn('round result',e)}
+}
+
 async function fetchLatestRoomState(){
   if(isHost || !me?.id || !me?.player_token) return;
   try{
@@ -260,7 +342,7 @@ async function fetchLatestRoomState(){
     const prevKey=`${room?.status}|${room?.game_index}|${room?.round_index}|${room?.current_game}|${room?.current_question}`;
     const nextKey=`${fresh.status}|${fresh.game_index}|${fresh.round_index}|${fresh.current_game}|${fresh.current_question}`;
     room={...room,...fresh};
-    if(prevKey!==nextKey) await syncState();
+    if(prevKey!==nextKey) await syncState(); else await fetchRoundResult();
   }catch(e){console.warn('hard sync',e)}
 }
 function startRoomPolling(){
@@ -278,9 +360,28 @@ function subscribe(){
       if(!isHost)fetchLatestRoomState()
     }).subscribe()
 }
+
+function qObj(g,ri){
+  const raw=g?.qs?.[ri];
+  return typeof raw==='string'?{q:raw}:raw||{q:''};
+}
+function normalizeAnswer(s){
+  return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+}
+function renderQuestionVisual(obj){
+  const box=$('#questionVisual'),img=$('#questionImage');
+  if(obj?.img){
+    img.src=obj.img;
+    img.alt=obj.q||'Illustration de la question';
+    box.hidden=false;
+  }else{
+    box.hidden=true;img.removeAttribute('src');
+  }
+}
+
 function gameList(){let ids=room.settings?.selectedGames||[...selectedGames];return ids.map(id=>catalog.find(g=>g.id===id)).filter(Boolean)}
 async function hostState(status,gi,ri){
-  let list=gameList(),g=list[gi],q=g?.qs[ri]||'';
+  let list=gameList(),g=list[gi],q=qObj(g,ri).q||'';
   let r=await sb.rpc('host_set_state',{p_room:room.id,p_token:room.host_token,p_status:status,p_game_index:gi,p_round_index:ri,p_game:g?.name||'',p_question:q});
   if(r.error){console.error(r.error);toast('Erreur de synchro');return false}
   room={...r.data,host_token:room.host_token};saveSession();return true
@@ -326,14 +427,21 @@ async function renderGame(gi,ri){
   roundStarted=Date.now();roundDone=false;
   $('#gameCount').textContent=`JEU ${gi+1}/${list.length}`;
   $('#roundCount').textContent=`MANCHE ${ri+1}/${g.qs.length}`;
+  const qo=qObj(g,ri);
   $('#gameName').textContent=g.name;
-  $('#question').textContent=room.current_question||g.qs[ri];
-  $('#waitText').textContent='';$('#nextRound').hidden=true;$('#nextRound').style.display='none';
+  $('#question').textContent=room.current_question||qo.q;
+  renderQuestionVisual(qo);
+  $('#waitText').textContent='';$('#waitText').dataset.revealed='0';$('#nextRound').hidden=true;$('#nextRound').style.display='none';
   let area=$('#answerArea');area.innerHTML='';
   if(isHost){
     area.innerHTML='<div class="hostTV"><span>ÉCRAN HOST</span><p>Les joueurs répondent sur leur téléphone.</p></div>';
     startTimer(gi,ri,g);return;
   }
+  if(isHost){
+    area.innerHTML='<div class="hostTV"><span>RÉPONSES SECRÈTES</span><p>Les réponses restent cachées jusqu’à la révélation.</p></div>';
+    startTimer(gi,ri,g);return;
+  }
+
   if(g.type==='players'){
     let ps=await getPlayers();
     if(!ps.length){
@@ -346,16 +454,27 @@ async function renderGame(gi,ri){
       let b=document.createElement('button');b.className='answer';
       b.innerHTML=`<div class="photo">${p.photo_url?`<img src="${p.photo_url}">`:`<div class="initial">${p.name[0]}</div>`}${p.accessory?`<i>${p.accessory}</i>`:''}</div><strong>${p.name}</strong>`;
       b.onclick=()=>submit({player:p.id,name:p.name},b);wrap.appendChild(b)
-    });area.appendChild(wrap)
-  } else if(g.type==='binary'){
-    let w=document.createElement('div');w.className='binary';
-    ['OUI','NON'].forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>submit({value:v},b);w.appendChild(b)});
-    area.appendChild(w)
-  } else {
+    });
+    area.appendChild(wrap);
+  }else if(g.type==='choice'){
+    const qo=qObj(g,ri),w=document.createElement('div');w.className='binary';
+    (qo.choices||[]).forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>submit({value:v},b);w.appendChild(b)});
+    area.appendChild(w);
+  }else if(g.type==='validated'){
     let inp=document.createElement('input');inp.className='textAnswer';inp.placeholder='Ta réponse…';
     let b=document.createElement('button');b.className='primary';b.textContent='VALIDER';
     b.onclick=()=>{if(inp.value.trim())submit({text:inp.value.trim()},b)};
-    area.append(inp,document.createElement('br'),b)
+    area.append(inp,document.createElement('br'),b);
+  }else if(g.type==='blind'){
+    let inp=document.createElement('input');inp.className='textAnswer';inp.placeholder='Titre ou artiste…';
+    let b=document.createElement('button');b.className='primary';b.textContent='VALIDER';
+    b.onclick=()=>{if(inp.value.trim())submit({text:inp.value.trim()},b)};
+    area.append(inp,document.createElement('br'),b);
+  }else{
+    let inp=document.createElement('input');inp.className='textAnswer';inp.placeholder='Ta réponse…';
+    let b=document.createElement('button');b.className='primary';b.textContent='VALIDER';
+    b.onclick=()=>{if(inp.value.trim())submit({text:inp.value.trim()},b)};
+    area.append(inp,document.createElement('br'),b);
   }
   startTimer(gi,ri,g)
 }
@@ -368,7 +487,11 @@ async function startTimer(gi,ri,g){
     if(ps.length){knownPlayers=ps;expected=ps.length}
     let c=await sb.rpc('vote_count',{p_room:room.id,p_game_index:gi,p_round_index:ri});
     let count=c.error?0:(c.data||0);
-    $('#voteProgress').textContent=`${count}/${expected} réponse${expected>1?'s':''}`;
+    if(isHost){
+      $('#voteProgress').textContent=`${count}/${expected} ont répondu`;
+    }else{
+      $('#voteProgress').textContent='Réponse secrète';
+    }
     if(isHost&&expected>0&&count>=expected&&!roundDone){roundDone=true;clearInterval(roundTimer);await finishRound(gi,ri,g)}
   };
   await tick();
@@ -385,20 +508,50 @@ async function submit(ans,b){
   $('#waitText').textContent='Réponse enregistrée ✓'
 }
 async function finishRound(gi,ri,g){
-  if(g.type==='players'||g.type==='binary'){
+  const qo=qObj(g,ri);
+  const area=$('#answerArea');area.innerHTML='';
+
+  if(g.type==='players' || g.type==='choice'){
     let f=await sb.rpc('host_finalize_majority',{p_room:room.id,p_token:room.host_token,p_game_index:gi,p_round_index:ri,p_points:g.points});
     if(!f.error){
-      let res=f.data,ps=await getPlayers(),target=ps.find(p=>p.id===res.winner),area=$('#answerArea');area.innerHTML='';
+      let res=f.data,ps=await getPlayers(),target=ps.find(p=>p.id===res.winner);
       let d=document.createElement('div');d.className='revealCard';
       if(g.type==='players'){
-        d.innerHTML=target?`<div class="revealPhoto">${target.photo_url?`<img src="${target.photo_url}">`:`<div class="initial">${target.name[0]}</div>`}</div><h3>${target.name}</h3><p>${res.count} vote${res.count>1?'s':''}</p>${(res.tied||[]).length>1?'<small>Égalité départagée par le vote le plus rapide</small>':''}`:'<h3>Aucun vote</h3>';
+        d.innerHTML=target
+          ?`<div class="revealPhoto">${target.photo_url?`<img src="${target.photo_url}">`:`<div class="initial">${target.name[0]}</div>`}</div><h3>${target.name}</h3><p class="revealSub">${res.count} vote${res.count>1?'s':''} · le plus voté</p>`
+          :'<h3>Aucun vote</h3>';
       }else{
-        d.innerHTML=res.winner?`<h3>${res.winner}</h3><p>${res.count} vote${res.count>1?'s':''}</p>${(res.tied||[]).length>1?'<small>Égalité départagée par la réponse la plus rapide</small>':''}`:'<h3>Aucune réponse</h3>';
+        d.innerHTML=res.winner
+          ?`<div class="eyebrow">CHOIX MAJORITAIRE</div><div class="revealAnswer">${res.winner}</div><p class="revealSub">${res.count} vote${res.count>1?'s':''}</p>`
+          :'<h3>Aucune réponse</h3>';
       }
-      area.appendChild(d)
+      area.appendChild(d);
     }
+  }else if(g.type==='validated'){
+    let v=await sb.rpc('host_get_votes',{p_room:room.id,p_token:room.host_token,p_game_index:gi,p_round_index:ri});
+    const accepted=(qo.answers||[]).map(normalizeAnswer);
+    const rows=(v.data||[]);
+    const good=rows.filter(x=>accepted.includes(normalizeAnswer(x.answer?.text))).sort((a,b)=>(a.elapsed_ms||999999)-(b.elapsed_ms||999999));
+    if(good.length){
+      const awards={};
+      good.forEach((x,i)=>awards[x.player_id]=Math.max(5,g.points-i*5));
+      await sb.rpc('host_add_scores',{p_room:room.id,p_token:room.host_token,p_awards:awards});
+    }
+    await sb.rpc('host_set_round_result',{p_room:room.id,p_token:room.host_token,p_game_index:gi,p_round_index:ri,p_result:{kind:'validated',answer:qo.reveal||qo.answers?.[0]||'',good:good.length}});
+    const d=document.createElement('div');d.className='revealCard';
+    d.innerHTML=`<div class="eyebrow">BONNE RÉPONSE</div><div class="revealAnswer">${qo.reveal||qo.answers?.[0]||''}</div><p class="revealSub">${good.length} bonne${good.length>1?'s':''} réponse${good.length>1?'s':''}</p>`;
+    area.appendChild(d);
+  }else{
+    const d=document.createElement('div');d.className='revealCard';
+    d.innerHTML='<div class="eyebrow">MANCHE TERMINÉE</div><div class="revealAnswer">Réponses enregistrées</div>';
+    area.appendChild(d);
   }
-  if(isHost){$('#nextRound').hidden=false;$('#nextRound').style.display='inline-block';$('#nextRound').textContent=ri===g.qs.length-1?'JEU SUIVANT':'QUESTION SUIVANTE'}else{$('#nextRound').hidden=true;$('#nextRound').style.display='none'}
+
+  if(isHost){
+    $('#nextRound').hidden=false;
+    $('#nextRound').style.display='inline-block';
+    $('#nextRound').textContent=ri===g.qs.length-1?'JEU SUIVANT':'QUESTION SUIVANTE';
+  }
 }
 $('#nextRound').onclick=async()=>{
   if(!isHost)return;
