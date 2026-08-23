@@ -7,11 +7,11 @@ let room=null,lastState='',lastGame=-1,transitionTimer=null;
 
 const catalog=[
 {id:'most',name:'Most Wanted',sub:'Vote secret entre les joueurs',qs:[
- {q:'Qui est le plus susceptible d’arriver en retard ?',img:'https://source.unsplash.com/900x450/?clock,late'},
- {q:'Qui est le plus susceptible de devenir célèbre ?',img:'https://source.unsplash.com/900x450/?red-carpet,celebrity'},
- {q:'Qui est le plus susceptible de perdre son téléphone ce soir ?',img:'https://source.unsplash.com/900x450/?smartphone,party'},
- {q:'Qui pourrait partir en voyage sur un coup de tête ?',img:'https://source.unsplash.com/900x450/?airport,travel'},
- {q:'Qui survivrait le mieux sans téléphone pendant une semaine ?',img:'https://source.unsplash.com/900x450/?nature,cabin'}]},
+ {q:'Qui est le plus susceptible d’arriver en retard ?'},
+ {q:'Qui est le plus susceptible de devenir célèbre ?'},
+ {q:'Qui est le plus susceptible de perdre son téléphone ce soir ?'},
+ {q:'Qui pourrait partir en voyage sur un coup de tête ?'},
+ {q:'Qui survivrait le mieux sans téléphone pendant une semaine ?'}]},
 {id:'said',name:'Qui a dit ça ?',sub:'Vote secret',qs:[]},
 {id:'did',name:'Qui a fait ça ?',sub:'Dossiers & anecdotes',qs:[]},
 {id:'speed',name:'Speed Run',sub:'Réponse exacte + rapidité',qs:[]},
@@ -50,8 +50,6 @@ async function drawGame(g){
   $('#tvGameName').textContent=room.current_game||g.name;
   $('#tvQuestion').textContent=room.current_question||'';
   $('#tvReveal').innerHTML='';
-  const obj=g.qs?.[room.round_index];
-  if(obj?.img){$('#tvImage').src=obj.img;$('#tvVisual').hidden=false}else $('#tvVisual').hidden=true;
   const ps=await players();
   const vc=await sb.rpc('vote_count',{p_room:room.id,p_game_index:room.game_index,p_round_index:room.round_index});
   $('#tvProgress').textContent=`${vc.data||0}/${ps.length} ont répondu`;
