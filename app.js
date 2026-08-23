@@ -4,7 +4,7 @@ const SB_KEY='sb_publishable_pqcRnxnD9_8hBdlV5eQBJw_6JszJexU';
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const screens=$$('.screen');
-let room=null,me=null,isHost=false,photoData=null,accessory='',channel=null,selectedCount=5,alcohol=false,selectedGames=new Set(),roundTimer=null,roundStarted=0,roundDone=false,lastKey='';
+let room=null,me=null,isHost=false,photoData=null,accessory='',channel=null,selectedCount=5,alcohol=false,selectedGames=new Set(),roundTimer=null,roundStarted=0,roundDone=false,lastKey='',lastGameIndex=-1;
 const catalog=[
 {id:'most',name:'Most Wanted',sub:'Vote entre les joueurs',type:'players',points:20,qs:['Qui est le plus susceptible d’arriver en retard ?','Qui est le plus susceptible de devenir célèbre ?','Qui est le plus susceptible de perdre son téléphone ce soir ?','Qui pourrait partir en voyage sur un coup de tête ?','Qui survivrait le mieux sans téléphone pendant une semaine ?']},
 {id:'said',name:'Qui a dit ça ?',sub:'Trouve la personne',type:'players',points:15,qs:['« Je viens juste pour un verre. »','« Demain je me lève tôt. »','« Je réponds dans deux minutes. »','« J’ai rien acheté, c’était en promo. »','« Cette fois je rentre tôt. »']},
@@ -76,11 +76,11 @@ $('#photo').onchange=e=>{
 };
 
 function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
-async function uploadPhoto(c,n){
-  if(!photoData) return null;
-  let blob=await(await fetch(photoData)).blob(),ext=blob.type.includes('png')?'png':'jpg',path=`${c}/${Date.now()}-${n.replace(/[^a-z0-9]/gi,'')}.${ext}`;
+async function uploadPhoto(c,n,data=photoData){
+  if(!data) return null;
+  let blob=await(await fetch(data)).blob(),ext=blob.type.includes('png')?'png':'jpg',path=`${c}/${Date.now()}-${n.replace(/[^a-z0-9]/gi,'')}.${ext}`;
   let u=await sb.storage.from('avatars').upload(path,blob,{contentType:blob.type});
-  if(u.error){console.warn(u.error);return null}
+  if(u.error){console.warn(u.error);throw new Error('photo_upload')}
   return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl
 }
 
@@ -92,9 +92,7 @@ $('#createRoom').onclick=async()=>{
     room=r.data;isHost=true;
     let upd=await sb.rpc('host_update_settings',{p_room:room.id,p_token:room.host_token,p_settings:settings});
     if(!upd.error)room={...upd.data,host_token:room.host_token};
-    let name=$('#hostName').value.trim()||'Host';
-    let p=await sb.rpc('join_room',{p_code:room.code,p_name:name,p_photo_url:null,p_accessory:'👑'});if(p.error)throw p.error;
-    me=p.data;await enterLobby()
+    await enterLobby()
   }catch(e){console.error(e);toast('Impossible de créer la partie')}
 };
 
@@ -123,7 +121,7 @@ async function enterLobby(){
   $('#copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(room.code);toast('Code copié')}catch{toast(room.code)}};
   let ids=room.settings?.selectedGames||[...selectedGames];
   $('#roomPrefs').textContent=`${ids.length} jeu${ids.length>1?'x':''} · ${room.settings?.alcohol?'avec alcool':'sans alcool'}`;
-  await refreshPlayers();subscribe()
+  await refreshPlayers();subscribe();if(isHost)updateHostLobby()
 }
 
 async function getPlayers(){let r=await sb.from('players').select('*').eq('room_id',room.id).order('joined_at');return r.data||[]}
@@ -133,7 +131,14 @@ async function refreshPlayers(){
     let d=document.createElement('div');d.className='person';
     d.innerHTML=(p.photo_url?`<img src="${p.photo_url}">`:`<div class="initial">${p.name[0]}</div>`)+(p.accessory?`<b>${p.accessory}</b>`:'')+`<footer>${p.name}</footer>`;
     box.appendChild(d)
-  })
+  });
+  if(isHost)updateHostLobby(ps)
+}
+function updateHostLobby(ps){
+  if(!ps)return getPlayers().then(updateHostLobby);
+  $('#roomPrefs').textContent=`${gameList().length} jeu${gameList().length>1?'x':''} · ${room.settings?.alcohol?'avec alcool':'sans alcool'} · ${ps.length} joueur${ps.length>1?'s':''}`;
+  $('#startGame').textContent=ps.length<2?'EN ATTENTE DES JOUEURS…':'COMMENCER LA PARTIE';
+  $('#startGame').disabled=ps.length<2;
 }
 function subscribe(){
   if(channel)sb.removeChannel(channel);
@@ -150,21 +155,28 @@ async function hostState(status,gi,ri){
   if(r.error){console.error(r.error);toast('Erreur de synchro');return false}
   room={...r.data,host_token:room.host_token};return true
 }
-$('#startGame').onclick=async()=>{if(await hostState('playing',0,0))showTransition(0,0)}
+$('#startGame').onclick=async()=>{
+  let ps=await getPlayers();
+  if(ps.length<2)return toast('Il faut au moins 2 joueurs');
+  if(await hostState('playing',0,0))showTransition(0,0)
+}
 function syncState(){
   if(room.status==='playing'){
     let k=room.game_index+'-'+room.round_index+'-'+room.current_game;
-    if(k!==lastKey){lastKey=k;showTransition(room.game_index,room.round_index)}
+    if(k===lastKey)return;
+    lastKey=k;
+    if(room.game_index!==lastGameIndex){lastGameIndex=room.game_index;showTransition(room.game_index,room.round_index)}
+    else renderGame(room.game_index,room.round_index);
   } else if(room.status==='finished') showPodium()
 }
 function showTransition(gi,ri){
-  clearInterval(roundTimer);
+  clearInterval(roundTimer);lastGameIndex=gi;
   let g=gameList()[gi];
   go('transition');$('#transitionTitle').textContent=g.name;$('#transitionRules').textContent=g.sub;
   setTimeout(()=>renderGame(gi,ri),1700)
 }
 async function renderGame(gi,ri){
-  let list=gameList(),g=list[gi];go('game');
+  clearInterval(roundTimer);let list=gameList(),g=list[gi];go('game');
   roundStarted=Date.now();roundDone=false;
   $('#gameCount').textContent=`JEU ${gi+1}/${list.length}`;
   $('#roundCount').textContent=`MANCHE ${ri+1}/${g.qs.length}`;
@@ -172,6 +184,10 @@ async function renderGame(gi,ri){
   $('#question').textContent=room.current_question||g.qs[ri];
   $('#waitText').textContent='';$('#nextRound').hidden=true;
   let area=$('#answerArea');area.innerHTML='';
+  if(isHost){
+    area.innerHTML='<div class="hostTV"><span>ÉCRAN HOST</span><p>Les joueurs répondent sur leur téléphone.</p></div>';
+    startTimer(gi,ri,g);return;
+  }
   if(g.type==='players'){
     let ps=await getPlayers(),wrap=document.createElement('div');wrap.className='answers';
     ps.forEach(p=>{
@@ -217,7 +233,11 @@ async function finishRound(gi,ri,g){
     if(!f.error){
       let res=f.data,ps=await getPlayers(),target=ps.find(p=>p.id===res.winner),area=$('#answerArea');area.innerHTML='';
       let d=document.createElement('div');d.className='revealCard';
-      d.innerHTML=target?`<div class="revealPhoto">${target.photo_url?`<img src="${target.photo_url}">`:`<div class="initial">${target.name[0]}</div>`}</div><h3>${target.name}</h3><p>${res.count} vote${res.count>1?'s':''}</p>`:'<h3>Aucun vote</h3>';
+      if(g.type==='players'){
+        d.innerHTML=target?`<div class="revealPhoto">${target.photo_url?`<img src="${target.photo_url}">`:`<div class="initial">${target.name[0]}</div>`}</div><h3>${target.name}</h3><p>${res.count} vote${res.count>1?'s':''}</p>${(res.tied||[]).length>1?'<small>Égalité départagée par le vote le plus rapide</small>':''}`:'<h3>Aucun vote</h3>';
+      }else{
+        d.innerHTML=res.winner?`<h3>${res.winner}</h3><p>${res.count} vote${res.count>1?'s':''}</p>${(res.tied||[]).length>1?'<small>Égalité départagée par la réponse la plus rapide</small>':''}`:'<h3>Aucune réponse</h3>';
+      }
       area.appendChild(d)
     }
   }
