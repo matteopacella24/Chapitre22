@@ -170,7 +170,16 @@ async function enterLobby(){
   await refreshPlayers();subscribe();if(isHost)updateHostLobby()
 }
 
-async function getPlayers(){let r=await sb.from('players').select('*').eq('room_id',room.id).order('joined_at');return r.data||[]}
+async function getPlayers(){
+  if(!room?.id){console.error('room id missing');return []}
+  let r=await sb.rpc('get_room_players',{p_room:room.id});
+  if(r.error){
+    console.error('get players',r.error);
+    await new Promise(x=>setTimeout(x,350));
+    r=await sb.rpc('get_room_players',{p_room:room.id});
+  }
+  return r.data||[]
+}
 async function refreshPlayers(){
   let ps=await getPlayers(),box=$('#players');box.innerHTML='';
   ps.forEach(p=>{
@@ -228,14 +237,20 @@ async function renderGame(gi,ri){
   $('#roundCount').textContent=`MANCHE ${ri+1}/${g.qs.length}`;
   $('#gameName').textContent=g.name;
   $('#question').textContent=room.current_question||g.qs[ri];
-  $('#waitText').textContent='';$('#nextRound').hidden=true;
+  $('#waitText').textContent='';$('#nextRound').hidden=true;$('#nextRound').style.display='none';
   let area=$('#answerArea');area.innerHTML='';
   if(isHost){
     area.innerHTML='<div class="hostTV"><span>ÉCRAN HOST</span><p>Les joueurs répondent sur leur téléphone.</p></div>';
     startTimer(gi,ri,g);return;
   }
   if(g.type==='players'){
-    let ps=await getPlayers(),wrap=document.createElement('div');wrap.className='answers';
+    let ps=await getPlayers();
+    if(!ps.length){
+      area.innerHTML='<div class="hostTV"><p>Synchronisation des joueurs…</p></div>';
+      setTimeout(()=>{if(!isHost&&room.game_index===gi&&room.round_index===ri)renderGame(gi,ri)},700);
+      return;
+    }
+    let wrap=document.createElement('div');wrap.className='answers';
     ps.forEach(p=>{
       let b=document.createElement('button');b.className='answer';
       b.innerHTML=`<div class="photo">${p.photo_url?`<img src="${p.photo_url}">`:`<div class="initial">${p.name[0]}</div>`}${p.accessory?`<i>${p.accessory}</i>`:''}</div><strong>${p.name}</strong>`;
@@ -255,15 +270,20 @@ async function renderGame(gi,ri){
 }
 async function startTimer(gi,ri,g){
   clearInterval(roundTimer);let left=15;$('#timerSec').textContent=left;
+  let knownPlayers=await getPlayers();
+  let expected=Math.max(knownPlayers.length,1);
   let tick=async()=>{
-    let ps=await getPlayers(),c=await sb.rpc('vote_count',{p_room:room.id,p_game_index:gi,p_round_index:ri});
-    $('#voteProgress').textContent=`${c.data||0}/${ps.length} réponses`;
-    if(isHost&&(c.data||0)>=ps.length&&!roundDone){roundDone=true;clearInterval(roundTimer);await finishRound(gi,ri,g)}
+    let ps=await getPlayers();
+    if(ps.length){knownPlayers=ps;expected=ps.length}
+    let c=await sb.rpc('vote_count',{p_room:room.id,p_game_index:gi,p_round_index:ri});
+    let count=c.error?0:(c.data||0);
+    $('#voteProgress').textContent=`${count}/${expected} réponse${expected>1?'s':''}`;
+    if(isHost&&expected>0&&count>=expected&&!roundDone){roundDone=true;clearInterval(roundTimer);await finishRound(gi,ri,g)}
   };
   await tick();
   roundTimer=setInterval(async()=>{
     left--;$('#timerSec').textContent=Math.max(left,0);await tick();
-    if(left<=0&&!roundDone){roundDone=true;clearInterval(roundTimer);if(isHost)await finishRound(gi,ri,g);else $('#waitText').textContent='Temps écoulé — attente du host…'}
+    if(left<=0&&!roundDone){clearInterval(roundTimer);if(isHost){roundDone=true;await finishRound(gi,ri,g)}else{$('#waitText').textContent='Temps écoulé — attente du host…'}}
   },1000)
 }
 async function submit(ans,b){
@@ -287,9 +307,10 @@ async function finishRound(gi,ri,g){
       area.appendChild(d)
     }
   }
-  if(isHost){$('#nextRound').hidden=false;$('#nextRound').textContent=ri===g.qs.length-1?'JEU SUIVANT':'QUESTION SUIVANTE'}
+  if(isHost){$('#nextRound').hidden=false;$('#nextRound').style.display='inline-block';$('#nextRound').textContent=ri===g.qs.length-1?'JEU SUIVANT':'QUESTION SUIVANTE'}else{$('#nextRound').hidden=true;$('#nextRound').style.display='none'}
 }
 $('#nextRound').onclick=async()=>{
+  if(!isHost)return;
   let list=gameList(),gi=room.game_index,ri=room.round_index,g=list[gi];
   if(ri<g.qs.length-1){ri++;await hostState('playing',gi,ri);renderGame(gi,ri)}
   else if(gi<list.length-1){gi++;ri=0;await hostState('playing',gi,ri);showTransition(gi,ri)}
