@@ -3,7 +3,6 @@
   "short_name": "Chapitre 22",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#15100d",
-  "theme_color": "#15100d",
-  "description": "Your party in a game."
+  "background_color": "#f1ece3",
+  "theme_color": "#f1ece3"
 }

@@ -1,3 +1,2 @@
 # Chapitre 22
-
-Application de soirée multijoueur. Front-end statique + Supabase temps réel. Déploiement recommandé : Vercel.
+Version sans porte/château. Interface clean + multijoueur + photos obligatoires pour les joueurs.

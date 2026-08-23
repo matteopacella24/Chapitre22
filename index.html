@@ -1,80 +1,150 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#17110d">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3efe7">
 <title>Chapitre 22</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 </head>
 <body>
 <div id="app">
-  <section id="home" class="screen active">
-    <div class="grain"></div><div class="castle"></div>
-    <header><span>YOUR PARTY IN A GAME</span><span>CHAPITRE 22</span></header>
-    <div class="brand"><div>CHAPITRE</div><strong>22</strong></div>
-    <div class="doorframe"><div class="light"></div><div class="doors"><i></i><i></i></div></div>
-    <div class="home-actions">
-      <button class="ghost" id="hostOpen">JE SUIS HOST</button>
-      <button class="ghost" id="joinOpen">JE REJOINS UNE PARTIE</button>
+
+<section id="home" class="screen active home">
+  <div class="homeTop"><span>YOUR PARTY IN A GAME</span><span>CHAPTER 22</span></div>
+  <div class="hero">
+    <p class="kicker">TON ANNIVERSAIRE. TES RÈGLES.</p>
+    <h1>CHAPTER<br><strong>22</strong></h1>
+    <p class="intro">Des jeux entre amis, des votes, des dossiers, des défis et un podium final.</p>
+  </div>
+  <div class="homeActions">
+    <button class="primary" id="hostOpen">JE SUIS HOST</button>
+    <button class="secondary" id="joinOpen">JE REJOINS UNE PARTIE</button>
+  </div>
+</section>
+
+<section id="hostSetup" class="screen paper">
+  <button class="back" data-go="home">←</button>
+  <div class="panel wide">
+    <div class="eyebrow">HOST</div>
+    <h2>Prépare la partie</h2>
+    <label class="fieldLabel">Ton prénom
+      <input id="hostName" maxlength="30" placeholder="Matteo">
+    </label>
+
+    <div class="setupBlock">
+      <div class="setupHead"><span>Nombre de jeux</span><b id="countLabel">5 jeux</b></div>
+      <div class="segmented" id="countChoices">
+        <button data-count="1">1</button>
+        <button data-count="3">3</button>
+        <button data-count="5" class="sel">5</button>
+        <button data-count="10">10</button>
+      </div>
     </div>
-  </section>
 
-  <section id="setup" class="screen paper">
-    <button class="back" data-go="home">←</button>
-    <div class="sheet">
-      <p class="eyebrow">HOST</p><h1>Créer la soirée</h1>
-      <label>Ton prénom<input id="hostName" maxlength="30" placeholder="Matteo"></label>
-      <button class="primary" id="createRoom">Créer la partie</button>
+    <div class="setupBlock">
+      <div class="setupHead"><span>Mode</span></div>
+      <div class="segmented" id="alcoholChoices">
+        <button data-v="off" class="sel">Sans alcool</button>
+        <button data-v="on">Avec alcool</button>
+      </div>
     </div>
-  </section>
 
-  <section id="join" class="screen paper">
-    <button class="back" data-go="home">←</button>
-    <div class="sheet">
-      <p class="eyebrow">INVITÉ</p><h1>Entre dans le château</h1>
-      <label>Code<input id="joinCode" maxlength="6" inputmode="text" placeholder="ABC123"></label>
-      <label>Prénom<input id="joinName" maxlength="30" placeholder="Ton prénom"></label>
-      <div class="cameraBox"><img id="preview" hidden><div id="previewEmpty">PHOTO</div></div>
-      <label class="upload">Prendre une photo<input id="photo" type="file" accept="image/*" capture="user"></label>
-      <p class="mini">Ajoute un détail à ton portrait</p>
-      <div id="accessories" class="accessories"></div>
-      <button class="primary" id="joinRoom">Rejoindre</button>
+    <div class="setupBlock">
+      <div class="setupHead"><span>Jeux</span><small id="selectionHint">5 sélectionnés</small></div>
+      <div id="gamePicker" class="gamePicker"></div>
     </div>
-  </section>
 
-  <section id="lobby" class="screen dark">
-    <button class="back" data-go="home">←</button>
-    <div class="lobby-grid">
-      <div><p class="eyebrow">SALON PRIVÉ</p><h1 id="roomCode">------</h1><p>Scanne ou partage le code.</p><canvas id="qr"></canvas></div>
-      <div><p class="eyebrow">INVITÉS</p><div id="players" class="players"></div></div>
+    <button class="primary big" id="createRoom">CRÉER LA PARTIE</button>
+  </div>
+</section>
+
+<section id="join" class="screen paper">
+  <button class="back" data-go="home">←</button>
+  <div class="panel">
+    <div class="eyebrow">REJOINDRE</div>
+    <h2>Crée ton profil</h2>
+
+    <label class="fieldLabel">Code de la partie
+      <input id="joinCode" maxlength="6" placeholder="ABC123">
+    </label>
+
+    <label class="fieldLabel">Prénom
+      <input id="joinName" maxlength="30" placeholder="Ton prénom">
+    </label>
+
+    <div class="avatarBox">
+      <img id="preview" hidden>
+      <div id="previewEmpty">TA PHOTO</div>
+      <span id="previewAcc"></span>
     </div>
-    <button class="primary floating" id="startGame" hidden>COMMENCER LA PARTIE</button>
-  </section>
 
-  <section id="cinema" class="screen dark">
-    <div class="cinema-door"><i></i><i></i><div class="cinema-light"></div></div>
-    <div class="cinema-copy"><p>LA PROCHAINE SALLE</p><h1 id="cinemaTitle">MOST WANTED</h1><span id="cinemaRules"></span></div>
-  </section>
+    <label class="upload">Prendre / choisir une photo
+      <input id="photo" type="file" accept="image/*" capture="user">
+    </label>
 
-  <section id="game" class="screen game">
-    <div class="game-top"><span id="gameCount"></span><span id="roundCount"></span></div>
-    <div class="room-decor"></div>
-    <main>
-      <p class="eyebrow" id="gameName"></p><h1 id="question"></h1>
-      <div id="answerArea"></div>
-      <p id="waitText" class="wait"></p>
-      <button class="primary" id="nextRound" hidden>QUESTION SUIVANTE</button>
-    </main>
-  </section>
+    <div class="accessories" id="accessories"></div>
 
-  <section id="podium" class="screen podium">
-    <p class="eyebrow">FIN DE LA SOIRÉE</p><h1>LE PODIUM</h1><div id="podiumList"></div>
-    <button class="primary" data-go="home">Retour à l’accueil</button>
-  </section>
-  <div id="toast"></div>
+    <button class="primary big" id="joinRoom">REJOINDRE</button>
+  </div>
+</section>
+
+<section id="lobby" class="screen dark">
+  <button class="back lightBack" data-go="home">←</button>
+  <div class="lobbyWrap">
+    <div class="lobbyCode">
+      <div class="eyebrow">PARTIE</div>
+      <h2 id="roomCode">------</h2>
+      <p>Scanne le QR code ou entre ce code.</p>
+      <div class="qrBox"><img id="qrImg" alt="QR code"></div>
+      <button id="copyCode" class="secondary small">COPIER LE CODE</button>
+      <div id="roomPrefs" class="roomPrefs"></div>
+    </div>
+    <div>
+      <div class="eyebrow">JOUEURS</div>
+      <div id="players" class="players"></div>
+    </div>
+  </div>
+  <button id="startGame" class="primary floating" hidden>COMMENCER LA PARTIE</button>
+</section>
+
+<section id="transition" class="screen transition">
+  <div class="transitionCard">
+    <div class="eyebrow">NOUVEAU JEU</div>
+    <h2 id="transitionTitle"></h2>
+    <p id="transitionRules"></p>
+  </div>
+</section>
+
+<section id="game" class="screen game">
+  <div class="gameTop">
+    <span id="gameCount"></span>
+    <span id="roundCount"></span>
+  </div>
+  <main>
+    <div class="eyebrow" id="gameName"></div>
+    <h2 id="question"></h2>
+    <div class="roundTools">
+      <div class="timer"><span id="timerSec">15</span></div>
+      <div id="voteProgress">0/0 réponses</div>
+    </div>
+    <div id="answerArea"></div>
+    <p id="waitText"></p>
+    <button id="nextRound" class="primary" hidden>QUESTION SUIVANTE</button>
+  </main>
+</section>
+
+<section id="podium" class="screen podium">
+  <div class="eyebrow">FIN</div>
+  <h2>LE PODIUM</h2>
+  <div id="podiumList"></div>
+  <button class="primary" data-go="home">RETOUR À L’ACCUEIL</button>
+</section>
+
+<div id="toast"></div>
 </div>
 <script src="app.js"></script>
-</body></html>
+</body>
+</html>
